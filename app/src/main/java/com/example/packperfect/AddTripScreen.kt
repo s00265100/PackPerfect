@@ -11,11 +11,12 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-
+import com.example.packperfect.data.Trip
 // Displayed the form for adding a new trip
 @Composable
 fun AddTripScreen(
     onCancelButtonClicked: () -> Unit,
+    onSaveTrip: (Trip) -> Unit,
     modifier: Modifier = Modifier
 ) {
 
@@ -88,9 +89,22 @@ fun AddTripScreen(
             )
         }
 
-        // Saving will be implemented with Room later
+        // save trip
         Button(
-            onClick = { },
+            onClick = {
+                onSaveTrip(
+                    Trip(
+                        tripName = tripName,
+                        destination = destination,
+                        departureDate = departureDate,
+                        returnDate = returnDate
+                    )
+                )
+            },
+            enabled = tripName.isNotBlank() &&
+                    destination.isNotBlank() &&
+                    departureDate.isNotBlank() &&
+                    returnDate.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Save Trip")

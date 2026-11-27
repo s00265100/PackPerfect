@@ -1,6 +1,6 @@
 
 package com.example.packperfect
-
+import androidx.activity.viewModels
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,11 +24,16 @@ import com.example.packperfect.ui.theme.PackPerfectTheme
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.packperfect.data.Trip
 
-// This is the main activity of my PackPerfect app.
-// It starts the app and displays the home screen.
+// This is the main activity of my PackPerfect
+// It starts the app and displays the home scree
 class MainActivity : ComponentActivity() {
-
+    private val tripViewModel: TripViewModel by viewModels()
     // This function runs when my app is opened.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,19 +61,24 @@ class MainActivity : ComponentActivity() {
                     ) {
                         // Displays the home scree
                         composable(route = PackPerfectScreen.Home.name) {
+
+                            val trips by tripViewModel.trips.collectAsStateWithLifecycle()
+
                             HomeScreen(
+                                trips = trips,
                                 onAddTripButtonClicked = {
-                                    navController.navigate(
-                                        PackPerfectScreen.AddTrip.name
-                                    )
+                                    navController.navigate(PackPerfectScreen.AddTrip.name)
                                 }
                             )
                         }
 
-                        // Display the addtrip screen.
                         composable(route = PackPerfectScreen.AddTrip.name) {
                             AddTripScreen(
                                 onCancelButtonClicked = {
+                                    navController.popBackStack()
+                                },
+                                onSaveTrip = { trip ->
+                                    tripViewModel.addTrip(trip)
                                     navController.popBackStack()
                                 }
                             )
@@ -84,6 +94,7 @@ class MainActivity : ComponentActivity() {
 // It shows the app name, trip information and Add Trip button.
 @Composable
 fun HomeScreen(
+    trips: List<Trip> = emptyList(),
     onAddTripButtonClicked: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -118,8 +129,18 @@ fun HomeScreen(
         // Adds space before the trip card.
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Calls my TripCard function to display a sample trip.
-        TripCard()
+        // display saved trips
+        LazyColumn(
+            modifier = Modifier.weight(1f)
+        ) {
+            items(
+                items = trips,
+                key = { trip -> trip.id }
+            ) { trip ->
+                TripCard(trip = trip)
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+        }
 
         // Adds space between the trip card and button.
         Spacer(modifier = Modifier.height(24.dp))
@@ -138,34 +159,28 @@ fun HomeScreen(
 // This function displays information about a trip.
 // I can reuse this card when I add more trips later.
 @Composable
-fun TripCard() {
-
-    // Card creates a Material Design container.
+fun TripCard(trip: Trip) {
     Card(
         modifier = Modifier.fillMaxWidth()
     ) {
-
-        // Column arranges the trip information vertically.
         Column(
             modifier = Modifier.padding(16.dp)
         ) {
-
-            // Displays the sample trip name.
             Text(
-                text = "Paris Holiday",
+                text = trip.tripName,
                 style = MaterialTheme.typography.titleMedium
             )
 
-            // Adds space between the trip name and dates.
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Displays the sample travel dates.
-            Text(text = "12 - 18 December 2026")
+            Text(text = trip.destination)
 
-            // Adds space before the packing progress.
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Displays the current sample packing progress.
+            Text(text = "${trip.departureDate} - ${trip.returnDate}")
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Text(text = "Packing progress: 0%")
         }
     }
