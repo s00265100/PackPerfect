@@ -1,10 +1,13 @@
 
 package com.example.packperfect
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import androidx.activity.viewModels
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,11 +32,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.packperfect.data.Trip
+import androidx.compose.runtime.LaunchedEffect
 
 // This is the main activity of my PackPerfect
 // It starts the app and displays the home scree
 class MainActivity : ComponentActivity() {
     private val tripViewModel: TripViewModel by viewModels()
+    private val packingItemViewModel: PackingItemViewModel by viewModels()
     // This function runs when my app is opened.
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +73,11 @@ class MainActivity : ComponentActivity() {
                                 trips = trips,
                                 onAddTripButtonClicked = {
                                     navController.navigate(PackPerfectScreen.AddTrip.name)
+                                },
+                                onTripClicked = { trip ->
+                                    navController.navigate(
+                                        "${PackPerfectScreen.TripDetails.name}/${trip.id}"
+                                    )
                                 }
                             )
                         }
@@ -83,6 +93,97 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+                        composable(
+                            route = "${PackPerfectScreen.TripDetails.name}/{tripId}",
+                            arguments = listOf(
+                                navArgument("tripId") {
+                                    type = NavType.IntType
+                                }
+                            )
+                        )
+                        { backStackEntry ->
+
+                            val tripId = backStackEntry.arguments?.getInt("tripId")
+
+                            val trips by tripViewModel.trips.collectAsStateWithLifecycle()
+
+                            val selectedTrip = trips.find { trip -> trip.id == tripId }
+
+                            if (selectedTrip != null) {
+                                TripDetailsScreen(
+                                    trip = selectedTrip,
+                                    onPackingListClicked = {
+                                        navController.navigate(
+                                            "${PackPerfectScreen.PackingList.name}/${selectedTrip.id}"
+                                        )
+                                    },
+                                    onBackClicked = {
+                                        navController.popBackStack()
+                                    }
+                                )
+                            }
+                        }
+                        composable(
+                            route = "${PackPerfectScreen.PackingList.name}/{tripId}",
+                            arguments = listOf(
+                                navArgument("tripId") {
+                                    type = NavType.IntType
+                                }
+                            )
+                        ) { backStackEntry ->
+
+                            val tripId = backStackEntry.arguments?.getInt("tripId")
+
+                            if (tripId != null) {
+
+                                LaunchedEffect(tripId) {
+                                    packingItemViewModel.loadPackingItems(tripId)
+                                }
+
+                                val packingItems by packingItemViewModel
+                                    .packingItems.collectAsStateWithLifecycle()
+
+                                PackingListScreen(
+                                    packingItems = packingItems,
+                                    onAddItemClicked = {
+                                        navController.navigate(
+                                            "${PackPerfectScreen.AddItem.name}/$tripId"
+                                        )
+                                    },
+                                    onItemChecked = { item ->
+                                        packingItemViewModel.updateItem(item)
+                                    },
+                                    onBackClicked = {
+                                        navController.popBackStack()
+                                    }
+                                )
+                            }
+                        }
+                        composable(
+                            route = "${PackPerfectScreen.AddItem.name}/{tripId}",
+                            arguments = listOf(
+                                navArgument("tripId") {
+                                    type = NavType.IntType
+                                }
+                            )
+                        ) { backStackEntry ->
+
+                            val tripId = backStackEntry.arguments?.getInt("tripId")
+
+                            if (tripId != null) {
+                                AddItemScreen(
+                                    tripId = tripId,
+                                    onSaveItem = { item ->
+                                        packingItemViewModel.addItem(item)
+                                        navController.popBackStack()
+                                    },
+                                    onCancelClicked = {
+                                        navController.popBackStack()
+                                    }
+                                )
+                            }
+                        }
+
                     }
                 }
             }
@@ -96,6 +197,7 @@ class MainActivity : ComponentActivity() {
 fun HomeScreen(
     trips: List<Trip> = emptyList(),
     onAddTripButtonClicked: () -> Unit = {},
+    onTripClicked: (Trip) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
 
@@ -137,7 +239,10 @@ fun HomeScreen(
                 items = trips,
                 key = { trip -> trip.id }
             ) { trip ->
-                TripCard(trip = trip)
+                TripCard(
+                    trip = trip,
+                    onTripClicked = { onTripClicked(trip) }
+                )
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
@@ -159,9 +264,14 @@ fun HomeScreen(
 // This function displays information about a trip.
 // I can reuse this card when I add more trips later.
 @Composable
-fun TripCard(trip: Trip) {
+fun TripCard(
+    trip: Trip,
+    onTripClicked: () -> Unit
+) {
     Card(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onTripClicked() }
     ) {
         Column(
             modifier = Modifier.padding(16.dp)
