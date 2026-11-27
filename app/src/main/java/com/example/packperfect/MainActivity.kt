@@ -21,6 +21,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.packperfect.ui.theme.PackPerfectTheme
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 
 // This is the main activity of my PackPerfect app.
 // It starts the app and displays the home screen.
@@ -33,7 +36,7 @@ class MainActivity : ComponentActivity() {
         // Allows my app to draw behind the system bars.
         enableEdgeToEdge()
 
-        // Sets up the user interface using Jetpack Compose.
+        // set up UI
         setContent {
             PackPerfectTheme {
 
@@ -42,10 +45,35 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize()
                 ) { innerPadding ->
 
-                    // Displays my home screen with the correct padding.
-                    HomeScreen(
+                    // Creates the navigation controller.
+                    val navController = rememberNavController()
+
+// Defines the screens and navigation routes
+                    NavHost(
+                        navController = navController,
+                        startDestination = PackPerfectScreen.Home.name,
                         modifier = Modifier.padding(innerPadding)
-                    )
+                    ) {
+                        // Displays the home scree
+                        composable(route = PackPerfectScreen.Home.name) {
+                            HomeScreen(
+                                onAddTripButtonClicked = {
+                                    navController.navigate(
+                                        PackPerfectScreen.AddTrip.name
+                                    )
+                                }
+                            )
+                        }
+
+                        // Display the addtrip screen.
+                        composable(route = PackPerfectScreen.AddTrip.name) {
+                            AddTripScreen(
+                                onCancelButtonClicked = {
+                                    navController.popBackStack()
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -55,7 +83,10 @@ class MainActivity : ComponentActivity() {
 // This function displays the main home screen of my app.
 // It shows the app name, trip information and Add Trip button.
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(
+    onAddTripButtonClicked: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
 
     // Column arranges all my screen content vertically.
     Column(
@@ -96,7 +127,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         // Displays a button for adding a new trip.
         // I will add the button functionality later.
         Button(
-            onClick = { },
+            onClick = onAddTripButtonClicked,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(text = "Add Trip")
