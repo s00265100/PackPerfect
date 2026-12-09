@@ -5,6 +5,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
@@ -12,29 +13,43 @@ import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import com.example.packperfect.data.Trip
-// Displayed the form for adding a new trip
+
 @Composable
 fun AddTripScreen(
     onCancelButtonClicked: () -> Unit,
     onSaveTrip: (Trip) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    existingTrip: Trip? = null
 ) {
 
-    // Stores the information entered by the user.
-    var tripName by remember { mutableStateOf("") }
-    var destination by remember { mutableStateOf("") }
-    var departureDate by remember { mutableStateOf("") }
-    var returnDate by remember { mutableStateOf("") }
+    // stores trip information
+    var tripName by rememberSaveable {
+        mutableStateOf(existingTrip?.tripName ?: "")
+    }
 
-    // Scrollablee layout for portrait and landscape
-    var showDatePicker by remember { mutableStateOf(false) }
+    var destination by rememberSaveable {
+        mutableStateOf(existingTrip?.destination ?: "")
+    }
 
-// format dates
-    val dateFormat = SimpleDateFormat("dd MMM yyyy", Locale.getDefault())
+    var departureDate by rememberSaveable {
+        mutableStateOf(existingTrip?.departureDate ?: "")
+    }
+
+    var returnDate by rememberSaveable {
+        mutableStateOf(existingTrip?.returnDate ?: "")
+    }
+
+    var showDatePicker by remember {
+        mutableStateOf(false)
+    }
+
+    // format dates
+    val dateFormat = SimpleDateFormat(
+        "dd MMM yyyy", Locale.getDefault()
+    )
     dateFormat.timeZone = TimeZone.getTimeZone("UTC")
 
-// Scrollablee layout for portrait and landscape
-
+    // scrollable layout for portrait and landscape
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -43,11 +58,14 @@ fun AddTripScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Add Trip",
+            text = if (existingTrip == null)
+                "Add Trip"
+            else
+                "Edit Trip",
             style = MaterialTheme.typography.headlineMedium
         )
 
-        // Allowss the user to enter a trip name
+        // enter trip name
         OutlinedTextField(
             value = tripName,
             onValueChange = { tripName = it },
@@ -55,7 +73,7 @@ fun AddTripScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Allo the user to enter a destination
+        // enter destination
         OutlinedTextField(
             value = destination,
             onValueChange = { destination = it },
@@ -70,8 +88,10 @@ fun AddTripScreen(
         ) {
             Text("Select Travel Dates")
         }
+
         Text("Departure Date: $departureDate")
         Text("Return Date: $returnDate")
+
         if (showDatePicker) {
             DateRangePickerModal(
                 onDateRangeSelected = { dates ->
@@ -89,13 +109,14 @@ fun AddTripScreen(
             )
         }
 
-        // save trip
+        // save new or existing trip
         Button(
             onClick = {
                 onSaveTrip(
                     Trip(
-                        tripName = tripName,
-                        destination = destination,
+                        id = existingTrip?.id ?: 0,
+                        tripName = tripName.trim(),
+                        destination = destination.trim(),
                         departureDate = departureDate,
                         returnDate = returnDate
                     )
@@ -107,10 +128,13 @@ fun AddTripScreen(
                     returnDate.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Save Trip")
+            Text(
+                if (existingTrip == null) "Save Trip"
+                else "Update Trip"
+            )
         }
 
-        // Returns the user to the previous screen
+        // return to previous screen
         OutlinedButton(
             onClick = onCancelButtonClicked,
             modifier = Modifier.fillMaxWidth()
@@ -119,4 +143,3 @@ fun AddTripScreen(
         }
     }
 }
-

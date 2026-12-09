@@ -22,10 +22,29 @@ class PackingItemViewModel(application: Application) :
     val packingItems: StateFlow<List<PackingItem>> =
         _packingItems.asStateFlow()
 
+    private val _allPackingItems =
+        MutableStateFlow<List<PackingItem>>(emptyList())
+
+    val allPackingItems: StateFlow<List<PackingItem>> =
+        _allPackingItems.asStateFlow()
+
+    init {
+        loadAllPackingItems()
+    }
+
+    // load all packing items
+    fun loadAllPackingItems() {
+        viewModelScope.launch {
+            _allPackingItems.value =
+                packingItemDao.getAllPackingItems()
+        }
+    }
+
     // load items for selected trip
     fun loadPackingItems(tripId: Int) {
         viewModelScope.launch {
-            _packingItems.value = packingItemDao.getPackingItems(tripId)
+            _packingItems.value =
+                packingItemDao.getPackingItems(tripId)
         }
     }
 
@@ -33,8 +52,12 @@ class PackingItemViewModel(application: Application) :
     fun addItem(item: PackingItem) {
         viewModelScope.launch {
             packingItemDao.insert(item)
+
             _packingItems.value =
                 packingItemDao.getPackingItems(item.tripId)
+
+            _allPackingItems.value =
+                packingItemDao.getAllPackingItems()
         }
     }
 
@@ -42,8 +65,12 @@ class PackingItemViewModel(application: Application) :
     fun updateItem(item: PackingItem) {
         viewModelScope.launch {
             packingItemDao.update(item)
+
             _packingItems.value =
                 packingItemDao.getPackingItems(item.tripId)
+
+            _allPackingItems.value =
+                packingItemDao.getAllPackingItems()
         }
     }
 
@@ -51,8 +78,12 @@ class PackingItemViewModel(application: Application) :
     fun deleteItem(item: PackingItem) {
         viewModelScope.launch {
             packingItemDao.delete(item)
+
             _packingItems.value =
                 packingItemDao.getPackingItems(item.tripId)
+
+            _allPackingItems.value =
+                packingItemDao.getAllPackingItems()
         }
     }
 }

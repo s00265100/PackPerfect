@@ -8,14 +8,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.packperfect.data.Trip
+import com.example.packperfect.data.PackingItem
 
 @Composable
 fun TripDetailsScreen(
     trip: Trip,
+    packingItems: List<PackingItem>,
     onPackingListClicked: () -> Unit,
+    onEditTripClicked: () -> Unit,
+    onDeleteTripClicked: () -> Unit,
     onBackClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // calculate packing progress
+    val totalItems = packingItems.size
+    val packedItems = packingItems.count { it.isPacked }
+
+    val progress = if (totalItems > 0) {
+        packedItems * 100 / totalItems
+    } else {
+        0
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -33,7 +47,8 @@ fun TripDetailsScreen(
 
         Text(text = "${trip.departureDate} - ${trip.returnDate}")
 
-        Text("Packing progress: 0%")
+        // display packing progress
+        Text("Packing progress: $progress%")
 
         Button(
             onClick = onPackingListClicked,
@@ -42,18 +57,23 @@ fun TripDetailsScreen(
             Text("View Packing List")
         }
 
+        // edit existing trip
         OutlinedButton(
-            onClick = {},
+            onClick = onEditTripClicked,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Edit Trip")
         }
 
+        // delete existing trip
         OutlinedButton(
-            onClick = {},
+            onClick = onDeleteTripClicked,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Delete Trip")
+            Text(
+                text = "Delete Trip",
+                color = MaterialTheme.colorScheme.error
+            )
         }
 
         OutlinedButton(

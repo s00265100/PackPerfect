@@ -15,6 +15,7 @@ class TripViewModel(application: Application) : AndroidViewModel(application) {
     // connect to databas
     private val database = PackPerfectDatabase.getDatabase(application)
     private val tripDao = database.tripDao()
+    private val packingItemDao = database.packingItemDao()
 
     // state flow
     private val _trips = MutableStateFlow<List<Trip>>(emptyList())
@@ -35,6 +36,21 @@ class TripViewModel(application: Application) : AndroidViewModel(application) {
     fun addTrip(trip: Trip) {
         viewModelScope.launch {
             tripDao.insert(trip)
+            _trips.value = tripDao.getAllTrips()
+        }
+    }
+    // update existing trip
+    fun updateTrip(trip: Trip) {
+        viewModelScope.launch {
+            tripDao.update(trip)
+            _trips.value = tripDao.getAllTrips()
+        }
+    }
+    // delete trip and its packing items
+    fun deleteTrip(trip: Trip) {
+        viewModelScope.launch {
+            packingItemDao.deleteItemsByTripId(trip.id)
+            tripDao.delete(trip)
             _trips.value = tripDao.getAllTrips()
         }
     }

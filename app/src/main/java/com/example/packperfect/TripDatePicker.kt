@@ -8,24 +8,54 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import java.util.Calendar
+import java.util.TimeZone
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateRangePickerModal(
     onDateRangeSelected: (Pair<Long?, Long?>) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val dateRangePickerState = rememberDateRangePickerState()
+    // get today's date
+    val today = Calendar.getInstance()
+    val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+
+    calendar.clear()
+    calendar.set(
+        today.get(Calendar.YEAR),
+        today.get(Calendar.MONTH),
+        today.get(Calendar.DAY_OF_MONTH)
+    )
+
+    val todayMillis = calendar.timeInMillis
+
+    // disable past dates
+    val dateRangePickerState = rememberDateRangePickerState(
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(
+                utcTimeMillis: Long
+            ): Boolean {
+                return utcTimeMillis >= todayMillis
+            }
+
+            override fun isSelectableYear(year: Int): Boolean {
+                return year >= today.get(Calendar.YEAR)
+            }
+        }
+    )
+
+    val startDate = dateRangePickerState.selectedStartDateMillis
+    val endDate = dateRangePickerState.selectedEndDateMillis
 
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
+                enabled = startDate != null &&
+                        endDate != null &&
+                        endDate >= startDate,
                 onClick = {
-                    onDateRangeSelected(
-                        Pair(
-                            dateRangePickerState.selectedStartDateMillis,
-                            dateRangePickerState.selectedEndDateMillis
-                        )
-                    )
+                    onDateRangeSelected(Pair(startDate, endDate))
                     onDismiss()
                 }
             ) {
@@ -41,9 +71,7 @@ fun DateRangePickerModal(
         DateRangePicker(
             state = dateRangePickerState,
             title = {
-                Text(
-                    text = "Select date range"
-                )
+                Text(text = "Select date range")
             },
             showModeToggle = false,
             modifier = Modifier
