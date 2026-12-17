@@ -12,8 +12,16 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.Constraints
+import androidx.work.workDataOf
+import androidx.work.WorkInfo
+import androidx.lifecycle.compose.LocalLifecycleOwner
 @Composable
 fun PackingListScreen(
+    tripId: Int,
     packingItems: List<PackingItem>,
     onAddItemClicked: () -> Unit,
     onItemChecked: (PackingItem) -> Unit,
@@ -22,7 +30,12 @@ fun PackingListScreen(
     onBackClicked: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
+    var packingResult by remember {
+        mutableStateOf("")
+    }
 
     Column(
         modifier = modifier
@@ -113,8 +126,50 @@ fun PackingListScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
+        if (packingResult.isNotEmpty()) {
+            Text(packingResult)
+        }
+        Button(
+            onClick = {
+                val constraints = Constraints.Builder()
+                    .setRequiresBatteryNotLow(true)
+                    .build()
+
+                val request = OneTimeWorkRequestBuilder<PackingWorker>()
+                    .setConstraints(constraints)
+                    .setInputData(workDataOf("tripId" to tripId))
+                    .build()
+
+                val workManager = WorkManager.getInstance(context)
+
+                workManager.enqueue(request)
+
+                workManager.getWorkInfoByIdLiveData(request.id)
+                    .observe(lifecycleOwner) { workInfo ->
+                        if (workInfo != null) {
+                            packingResult = when (workInfo.state) {
+                                WorkInfo.State.ENQUEUED -> "Waiting to check items"
+                                WorkInfo.State.RUNNING -> "Checking packing list"
+                                WorkInfo.State.SUCCEEDED -> {
+                                    val count = workInfo.outputData
+                                        .getInt("unpackedItems", 0)
+
+                                    "Unpacked items: $count"
+                                }
+                                WorkInfo.State.FAILED -> "Packing check failed"
+                                WorkInfo.State.BLOCKED -> "Packing check blocked"
+                                WorkInfo.State.CANCELLED -> "Packing check cancelled"
+                            }
+                        }
+                    }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Check Unpacked Items")
+        }
 
         Button(
+
             onClick = onAddItemClicked,
             modifier = Modifier.fillMaxWidth()
         ) {

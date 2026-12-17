@@ -198,9 +198,10 @@ class MainActivity : ComponentActivity() {
                                     .packingItems.collectAsStateWithLifecycle()
 
                                 PackingListScreen(
-
-
-                                    packingItems = packingItems,
+                                    tripId = tripId,
+                                    packingItems = packingItems.filter {
+                                        it.tripId == tripId
+                                    },
                                     onAddItemClicked = {
                                         navController.navigate(
                                             "${PackPerfectScreen.AddItem.name}/$tripId"
