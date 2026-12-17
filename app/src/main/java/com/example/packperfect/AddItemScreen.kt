@@ -272,7 +272,30 @@ fun AddItemScreen(
             val movementValue = movement
 
             val lightValue = light
+            Text("Movement: $movementValue m/s²")
+            Text("Light: $lightValue lux")
 
+            if (movementValue == null) {
+                Text("Movement sensor unavailable")
+            } else if (movementValue !in -2f..2f) {
+                Text(
+                    text = "Keep your phone upright",
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                Text("Phone position is good")
+            }
+
+            if (lightValue == null) {
+                Text("Light sensor unavailable")
+            } else if (lightValue < 50f) {
+                Text(
+                    text = "Too dark, find better lighting",
+                    color = MaterialTheme.colorScheme.error
+                )
+            } else {
+                Text("Lighting is good")
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
