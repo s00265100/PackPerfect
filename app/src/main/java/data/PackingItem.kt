@@ -12,5 +12,6 @@ data class PackingItem(
     val itemName: String,
     val quantity: Int,
     val category: String,
-    val isPacked: Boolean = false
+    val isPacked: Boolean = false,
+    val photoPath: String? = null
 )

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.packperfect.data.PackingItem
 import androidx.compose.ui.Alignment
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -28,6 +29,13 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.content.Context
+import java.io.File
+import java.io.FileOutputStream
 @Composable
 fun AddItemScreen(
     tripId: Int,
@@ -58,6 +66,8 @@ fun AddItemScreen(
         "Non-essential"
     )
     val context = LocalContext.current
+    val manager =
+        context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var showCamera by remember {
@@ -110,8 +120,62 @@ fun AddItemScreen(
         }
     }
 
-    Column(
-        modifier = modifier
+    var movement by remember {
+        mutableStateOf<Float?>(null)
+    }
+
+    var light by remember {
+        mutableStateOf<Float?>(null)
+    }
+    DisposableEffect(Unit) {
+
+        val listener = object : SensorEventListener {
+
+            override fun onSensorChanged(event: SensorEvent) {
+
+                when (event.sensor.type) {
+
+                    Sensor.TYPE_ACCELEROMETER -> {
+                        movement = event.values[0]
+                    }
+
+                    Sensor.TYPE_LIGHT -> {
+                        light = event.values[0]
+                    }
+                }
+            }
+
+            override fun onAccuracyChanged(
+                sensor: Sensor?,
+                accuracy: Int
+            ) {}
+        }
+
+        manager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+            ?.let { sensor ->
+
+                manager.registerListener(
+                    listener,
+                    sensor,
+                    SensorManager.SENSOR_DELAY_NORMAL
+                )
+            }
+
+        manager.getDefaultSensor(Sensor.TYPE_LIGHT)
+            ?.let { sensor ->
+
+                manager.registerListener(
+                    listener,
+                    sensor,
+                    SensorManager.SENSOR_DELAY_NORMAL
+                )
+            }
+
+        onDispose {
+            manager.unregisterListener(listener)
+        }
+    }
+      Column(  modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
             .padding(16.dp),
@@ -204,6 +268,11 @@ fun AddItemScreen(
         }
 
         if (showCamera && allowed) {
+
+            val movementValue = movement
+
+            val lightValue = light
+
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -292,35 +361,56 @@ fun AddItemScreen(
         }
 
         // save new or existing packing item
-        Button(
-            onClick = {
-                onSaveItem(
-                    PackingItem(
-                        id = existingItem?.id ?: 0,
-                        tripId = tripId,
-                        itemName = itemName.trim(),
-                        quantity = quantity,
-                        category = category.trim(),
-                        isPacked = existingItem?.isPacked ?: false
-                    )
-                )
-            },
-            enabled = itemName.isNotBlank() &&
-                    category.isNotBlank() &&
-                    quantity in 1..20,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                if (existingItem == null) "Save Item"
-                else "Update Item"
-            )
-        }
+          // save new or existing packing item
+          Button(
+              onClick = {
+                  var photoPath = existingItem?.photoPath
 
-        OutlinedButton(
-            onClick = onCancelClicked,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Cancel")
-        }
-    }
+                  photo?.let { bitmap ->
+
+                      val file = File(
+                          context.filesDir,
+                          "photo_${System.currentTimeMillis()}.jpg"
+                      )
+
+                      FileOutputStream(file).use { output ->
+                          bitmap.compress(
+                              Bitmap.CompressFormat.JPEG,
+                              90,
+                              output
+                          )
+                      }
+
+                      photoPath = file.absolutePath
+                  }
+
+                  onSaveItem(
+                      PackingItem(
+                          id = existingItem?.id ?: 0,
+                          tripId = tripId,
+                          itemName = itemName.trim(),
+                          quantity = quantity,
+                          category = category.trim(),
+                          isPacked = existingItem?.isPacked ?: false,
+                          photoPath = photoPath
+                      )
+                  )
+              },
+              enabled = itemName.isNotBlank() &&
+                      category.isNotBlank() &&
+                      quantity in 1..20,
+              modifier = Modifier.fillMaxWidth()
+          ) {
+              Text(
+                  if (existingItem == null) "Save Item"
+                  else "Update Item"
+              )
+          }
+          OutlinedButton(
+              onClick = onCancelClicked,
+              modifier = Modifier.fillMaxWidth()
+          ) {
+              Text("Cancel")
+          }
+      }
 }

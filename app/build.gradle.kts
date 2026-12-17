@@ -43,6 +43,7 @@ dependencies {
     ksp(libs.room.compiler)
 
 // lifecycle
+    implementation("androidx.work:work-runtime-ktx:2.8.1")
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.ktx)
     implementation(libs.androidx.navigation.compose)

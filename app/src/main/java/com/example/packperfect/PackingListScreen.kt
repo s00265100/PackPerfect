@@ -8,7 +8,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.packperfect.data.PackingItem
-
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 @Composable
 fun PackingListScreen(
     packingItems: List<PackingItem>,
@@ -63,7 +66,26 @@ fun PackingListScreen(
                             Text("Quantity: ${item.quantity}")
                             Text("Category: ${item.category}")
 
+                           // display saved photo
+                            item.photoPath?.let { path ->
 
+                                val bitmap = remember(path) {
+                                    BitmapFactory.decodeFile(path)
+                                }
+
+                                bitmap?.let {
+                                    Spacer(modifier = Modifier.height(8.dp))
+
+                                    Image(
+                                        bitmap = it.asImageBitmap(),
+                                        contentDescription = item.itemName,
+                                        contentScale = ContentScale.Fit,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(150.dp)
+                                    )
+                                }
+                            }
 
                             Row {
                                 TextButton(
