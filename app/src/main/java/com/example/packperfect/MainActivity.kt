@@ -35,12 +35,16 @@ import com.example.packperfect.data.Trip
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.*
 import com.example.packperfect.data.PackingItem
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 // This is the main activity of my PackPerfect
 // It starts the app and displays the home scree
 class MainActivity : ComponentActivity() {
     private val tripViewModel: TripViewModel by viewModels()
     private val packingItemViewModel: PackingItemViewModel by viewModels()
+    @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     // This function runs when my app is opened.
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -50,6 +54,7 @@ class MainActivity : ComponentActivity() {
         // set up UI
         setContent {
             PackPerfectTheme {
+                val windowSize = calculateWindowSizeClass(this)
 
                 // Scaffold provides the basic screen layout.
                 Scaffold(
@@ -198,6 +203,7 @@ class MainActivity : ComponentActivity() {
                                     .packingItems.collectAsStateWithLifecycle()
 
                                 PackingListScreen(
+                                    windowSize = windowSize.widthSizeClass,
                                     tripId = tripId,
                                     packingItems = packingItems.filter {
                                         it.tripId == tripId

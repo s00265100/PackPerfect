@@ -19,8 +19,11 @@ import androidx.work.Constraints
 import androidx.work.workDataOf
 import androidx.work.WorkInfo
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+
 @Composable
 fun PackingListScreen(
+    windowSize: WindowWidthSizeClass,
     tripId: Int,
     packingItems: List<PackingItem>,
     onAddItemClicked: () -> Unit,
@@ -32,6 +35,7 @@ fun PackingListScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val isCompact = windowSize == WindowWidthSizeClass.Compact
 
     var packingResult by remember {
         mutableStateOf("")
@@ -79,7 +83,7 @@ fun PackingListScreen(
                             Text("Quantity: ${item.quantity}")
                             Text("Category: ${item.category}")
 
-                           // display saved photo
+                            // display saved photo
                             item.photoPath?.let { path ->
 
                                 val bitmap = remember(path) {
@@ -126,61 +130,100 @@ fun PackingListScreen(
                 Spacer(modifier = Modifier.height(8.dp))
             }
         }
+
         if (packingResult.isNotEmpty()) {
             Text(packingResult)
         }
-        Button(
-            onClick = {
-                val constraints = Constraints.Builder()
-                    .setRequiresBatteryNotLow(true)
-                    .build()
 
-                val request = OneTimeWorkRequestBuilder<PackingWorker>()
-                    .setConstraints(constraints)
-                    .setInputData(workDataOf("tripId" to tripId))
-                    .build()
+        val checkItems: () -> Unit = {
+            val constraints = Constraints.Builder()
+                .setRequiresBatteryNotLow(true)
+                .build()
 
-                val workManager = WorkManager.getInstance(context)
+            val request = OneTimeWorkRequestBuilder<PackingWorker>()
+                .setConstraints(constraints)
+                .setInputData(workDataOf("tripId" to tripId))
+                .build()
 
-                workManager.enqueue(request)
+            val workManager = WorkManager.getInstance(context)
 
-                workManager.getWorkInfoByIdLiveData(request.id)
-                    .observe(lifecycleOwner) { workInfo ->
-                        if (workInfo != null) {
-                            packingResult = when (workInfo.state) {
-                                WorkInfo.State.ENQUEUED -> "Waiting to check items"
-                                WorkInfo.State.RUNNING -> "Checking packing list"
-                                WorkInfo.State.SUCCEEDED -> {
-                                    val count = workInfo.outputData
-                                        .getInt("unpackedItems", 0)
+            workManager.enqueue(request)
 
-                                    "Unpacked items: $count"
-                                }
-                                WorkInfo.State.FAILED -> "Packing check failed"
-                                WorkInfo.State.BLOCKED -> "Packing check blocked"
-                                WorkInfo.State.CANCELLED -> "Packing check cancelled"
+            workManager.getWorkInfoByIdLiveData(request.id)
+                .observe(lifecycleOwner) { workInfo ->
+                    if (workInfo != null) {
+                        packingResult = when (workInfo.state) {
+                            WorkInfo.State.ENQUEUED -> "Waiting to check items"
+                            WorkInfo.State.RUNNING -> "Checking packing list"
+                            WorkInfo.State.SUCCEEDED -> {
+                                val count = workInfo.outputData
+                                    .getInt("unpackedItems", 0)
+
+                                "Unpacked items: $count"
                             }
+
+                            WorkInfo.State.FAILED -> "Packing check failed"
+                            WorkInfo.State.BLOCKED -> "Packing check blocked"
+                            WorkInfo.State.CANCELLED -> "Packing check cancelled"
                         }
                     }
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Check Unpacked Items")
+
+                }
         }
 
-        Button(
+        if (isCompact) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Button(
+                    onClick = checkItems,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Check Unpacked Items")
+                }
 
-            onClick = onAddItemClicked,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Add Item")
+                Button(
+                    onClick = onAddItemClicked,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Add Item")
+                }
+
+                OutlinedButton(
+                    onClick = onBackClicked,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Back")
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = checkItems,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Check Unpacked Items")
+                }
+
+                Button(
+                    onClick = onAddItemClicked,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Add Item")
+                }
+
+                OutlinedButton(
+                    onClick = onBackClicked,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Back")
+                }
+            }
         }
 
-        OutlinedButton(
-            onClick = onBackClicked,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Back")
-        }
     }
 }

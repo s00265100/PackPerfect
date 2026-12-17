@@ -21,14 +21,7 @@ fun TripDetailsScreen(
     modifier: Modifier = Modifier
 ) {
     // calculate packing progress
-    val totalItems = packingItems.size
-    val packedItems = packingItems.count { it.isPacked }
-
-    val progress = if (totalItems > 0) {
-        packedItems * 100 / totalItems
-    } else {
-        0
-    }
+    val progress = calculatePackingProgress(packingItems)
 
     Column(
         modifier = modifier
@@ -82,5 +75,17 @@ fun TripDetailsScreen(
         ) {
             Text("Back")
         }
+    }
+}
+
+// calculate percentage of packed items
+fun calculatePackingProgress(packingItems: List<PackingItem>): Int {
+    val totalItems = packingItems.size
+    val packedItems = packingItems.count { it.isPacked }
+
+    return if (totalItems > 0) {
+        packedItems * 100 / totalItems
+    } else {
+        0
     }
 }
